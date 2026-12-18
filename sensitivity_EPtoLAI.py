@@ -1,4 +1,3 @@
-# %% [markdown]
 # Moving-window matching
 
 # ERA5-Land P10 sensitivity to LAI change (5 x 5 moving window)
