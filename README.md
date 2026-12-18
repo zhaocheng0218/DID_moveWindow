@@ -1,78 +1,67 @@
-# Input files and outputs
+# Moving-window analysis of vegetation greening and extreme precipitation
 
-This notebook estimates the response of ERA5-Land extreme precipitation (P10,
-called `TOP10TOT` in the file names) to vegetation greening using a 5 × 5
-moving-window target-control comparison. It then summarizes the estimates by
-IPCC WGI reference region.
+This repository provides the Python code used to estimate the sensitivity of ERA5-Land extreme precipitation to vegetation greening using a spatial moving-window difference-in-differences approach. The analysis compares changes between 2001–2005 and 2016–2020. Extreme precipitation (P10, also labelled TOP10TOT in the files) is defined as the annual sum of precipitation on the 10 wettest days.
 
-## Before running
+## Code
 
-Edit `ROOT` in each code section to point to the directory containing the
-prepared files. The example `D:\Desktop\...` locations are local paths
-from the original analysis, not data download links. Run sections 1, 2 and 3
-in that order. Sections 2 and 3 both read the output of section 1; section 3
-does not depend on section 2.
+The analysis is provided in two formats:
 
-**The notebook reads processed inputs, not raw downloaded source products.**
+- **Python script (`.py`)** — runs the full analysis from top to bottom.
+- **Jupyter Notebook (`.ipynb`)** — contains three code cells that can be run separately.
 
-## Input Data
-The input datasets required to run the code are available in the [Releases](../../releases) section of this repository. Download and extract the ZIP file before running the analysis.
+Both versions perform the same calculations:
 
-### Required input files
+1. **Moving-window matching:** identify target and control pixels and calculate P10 sensitivity to LAI change.
+2. **WGI regional statistics and plots:** summarize sensitivities and matched target–control differences by IPCC WGI region.
+3. **WGI statistics export:** generate an additional regional statistics table.
 
-| Variable / path in code | File contents | Required NetCDF variable or shapefile fields |
-|---|---|---|
-| `lai_path` | Multi-product ensemble-mean LAI change, 2016–2020 minus 2001–2005 | `delta_lai_mean`, LAI units |
-| `pr_path` | ERA5-Land P10 change: difference in five-year means of the annual sum of the 10 wettest days | `delta_top10`, mm |
-| `dem_path` | MERIT DEM elevation | `elevation`, `DEM` or `dem`, metres |
-| `koppen_path` | Köppen climate class per grid cell (numeric class codes) | `climate`, `koppen` or `Koppen` |
-| `lulc_path` | MODIS MCD12C1 multi-year modal land-cover class (numeric class codes) | `LULC`, `LULC1`, `lulc` or `landcover` |
-| `shp_path` / `wgi_path` | Selected IPCC WGI reference-region polygons | `Continent`, `Type`, `Name`, `Acronym`, and geometry |
+Run the script from top to bottom, or run the notebook's code cells in order. Cells 2 and 3 both require the output from Cell 1, but do not depend on each other.
 
-The main five inputs are NetCDF files with 2D spatial fields; accepted
-dimensions are `lat/lon`, `latitude/longitude`, or `y/x`. The script changes
-longitudes to −180…180 if necessary, sorts latitude ascending, and aligns the
-non-precipitation layers to the ERA5-Land grid using nearest-neighbour
-interpolation. The original processed layers are at approximately 0.1°
-resolution. The WGI dataset is an ESRI shapefile: retain `.shp`, `.shx`,
-`.dbf`, and `.prj` together. Its CRS must be defined; the code converts it to
-EPSG:4326.
+## Input data
 
-The code requires valid numeric values for LAI changes, precipitation
-changes, elevation, Köppen class codes, and land-cover class codes. Do not
-replace `delta_top10` with a raw daily precipitation product or a time series:
-it must already represent the 2016–2020 minus 2001–2005 P10 difference.
-Likewise, `delta_lai_mean` is a precomputed change field, not an annual LAI
-series.
+The prepared input datasets are available as downloadable files in the [Releases](https://github.com/zhaocheng0218/DID_moveWindow/releases) section of this repository. Download and extract the data archive before running the analysis. These are processed analysis inputs rather than the original daily precipitation or satellite products.
 
-### Outputs
+| Input file | Contents | NetCDF variable |
+| --- | --- | --- |
+| `delta_LAI_ensemble_stat_01D.nc` | Ensemble-mean LAI change between the two periods | `delta_lai_mean` |
+| `delta_TOP10TOT_ERA5Land_5yr_01D.nc` | ERA5-Land P10 change between the two periods (mm) | `delta_top10` |
+| `DEM_MERRIT_01D.nc` | MERIT DEM elevation (m) | `elevation`, `DEM`, or `dem` |
+| `Koppen_Climate_01D.nc` | Köppen climate classification | `climate`, `koppen`, or `Koppen` |
+| `LULC_MCD12C1_multiYear_Mode_01D.nc` | MODIS MCD12C1 land-cover classification | `LULC`, `LULC1`, `lulc`, or `landcover` |
 
-| Section | Output file | Contents |
-|---|---|---|
-| 1 | `moveWindow_ERA5Land_TOP10TOT_LAI_01D_Targets.csv` | Retained target pixels with coordinates, matched-control attributes, and sensitivity estimates |
-| 1 | `moveWindow_ERA5Land_TOP10TOT_LAI_01D.nc` | Global maps of inputs, valid/target masks, sensitivity, matched-control statistics, and target/control differences |
-| 2 | `WGI_statistics.csv` | WGI regional summaries, confidence intervals, and significance tests |
-| 2 | `WGI_Sensitivity_statistics.png` | Diagnostic map of sensitivity statistics by region |
-| 2 | `WGI_TargetControl_statistics.png` | Diagnostic map of paired target-control statistics |
-| 3 | `WGI_statistics_ERA5Land.csv` | ERA5-Land WGI summaries, confidence intervals, and paired tests |
+For the WGI regional analyses, a shapefile of the selected IPCC WGI reference regions is also required (`WGI-selected.shp`, together with its `.shx`, `.dbf`, and `.prj` files). The shapefile should contain the region attributes `Continent`, `Type`, `Name`, and `Acronym`.
 
-The output directories are created automatically. Section 1 needs the five
-NetCDF inputs; sections 2 and 3 need its gridded output and the WGI shapefile.
+Input NetCDF files must contain spatial latitude and longitude coordinates. The script aligns the other input layers to the ERA5-Land grid using nearest-neighbour interpolation.
 
-## Libraries
+## Requirements
 
-`numpy`, `pandas`, `xarray`, `geopandas`, `scipy`, `matplotlib`, and a
-compatible NetCDF backend (`netCDF4` is used if available). Library versions
-were not pinned in the original notebook. A fully reproducible release should
-record the package versions used in the environment.
+The analysis was performed using Python 3.13.9. Required packages include `numpy`, `pandas`, `xarray`, `scipy`, `geopandas`, `matplotlib`, and `netCDF4`. Jupyter is additionally required to run the `.ipynb` version.
 
-## Matching settings in the code
+Install the packages with:
 
-Window size: 5 × 5 pixels; minimum matched controls: 3; target and control
-LAI changes must be positive; target-minus-control LAI increase must be at
-least 0.05; elevation difference must be no greater than 30 m; Köppen and
-land-cover codes must match. The script uses the median of pairwise
-P10-change-to-LAI-change ratios as its pixel-level sensitivity estimate.
+```bash
+pip install numpy pandas xarray scipy geopandas matplotlib netCDF4 jupyter
+```
 
-The notebook documents the required processed data and produces outputs; it
-does not contain the upstream scripts that generated those inputs.
+## Running the analysis
+
+1. Download the `.py` or `.ipynb` code from this repository and the input-data archive from [GitHub Releases](https://github.com/zhaocheng0218/DID_moveWindow/releases).
+2. Extract the input files to a local folder.
+3. Update `ROOT` and the input/output paths in the code to match the local file locations. The original paths are Windows paths from the authors' computer; `ROOT` is defined in each of the three analysis parts.
+4. Run the `.py` script, or open the `.ipynb` file in Jupyter and execute the three code cells in order.
+
+The first part requires the five NetCDF input files. The second and third parts require the gridded output from the first part and the WGI shapefile. Output folders are created automatically.
+
+## Outputs
+
+- `moveWindow_ERA5Land_TOP10TOT_LAI_01D_Targets.csv`: matched target pixels and their sensitivity estimates.
+- `moveWindow_ERA5Land_TOP10TOT_LAI_01D.nc`: gridded sensitivity estimates, target masks, and matched-control statistics.
+- `WGI_statistics.csv`: WGI regional summaries and statistical tests.
+- `WGI_Sensitivity_statistics.png` and `WGI_TargetControl_statistics.png`: regional diagnostic figures.
+- `WGI_statistics_ERA5Land.csv`: additional ERA5-Land regional statistics.
+
+## Notes
+
+The code uses a 5 × 5 moving window, requires at least three matched control pixels, and matches climate class and land-cover type with an elevation difference of no more than 30 m. Both target and control pixels must show greening, with the target LAI increase exceeding the control by at least 0.05. Sensitivity is calculated as the median of the pairwise P10-change differences divided by the corresponding LAI-change differences.
+
+This repository covers the ERA5-Land P10 sensitivity calculation and its WGI regional summaries. It does not include the upstream processing scripts used to create the input datasets or the full set of analyses presented in the manuscript.
