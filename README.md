@@ -16,7 +16,6 @@ does not depend on section 2.
 **The notebook reads processed inputs, not raw downloaded source products.**
 
 ## Input Data
-
 The input datasets required to run the code are available in the [Releases](../../releases) section of this repository. Download and extract the ZIP file before running the analysis.
 
 ### Required input files
